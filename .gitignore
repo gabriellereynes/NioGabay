@@ -1,4 +1,7 @@
 firmware/niogabay-esp32/secrets.h
+firmware/niogabay-main/secrets.h
+
+secrets.h
 
 # Nuxt dev/build outputs
 .output
