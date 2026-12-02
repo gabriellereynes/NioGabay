@@ -6,7 +6,7 @@
 
 #define TRIG_PIN 5
 #define ECHO_PIN 18
-const float SPEED_CM_PER_US = 0.034;  // speed of sound; temperature limitation noted in the paper
+const float SPEED_CM_PER_US = 0.0349;  // speed of sound; temperature limitation noted in the paper
 const int SAMPLE_COUNT = 5;
 const int SAMPLE_GAP_MS = 100;
 const int MIN_VALID = 3;
@@ -132,7 +132,7 @@ int sendReading(float distanceCm) {
   bool started;
 
   if (url.startsWith("https://")) {
-    secureClient.setInsecure();  // TODO: validate the real certificate before the real install
+    secureClient.setInsecure();  //  validate the real certificate before the real install
     started = http.begin(secureClient, url);
   } else {
     started = http.begin(plainClient, url);
@@ -154,7 +154,7 @@ int sendReading(float distanceCm) {
   return code;
 }
 
-// ---------- decide what each answer means ----------
+
 void handleResult(int code) {
   Serial.print("HTTP status: ");
   Serial.println(code);
@@ -164,8 +164,8 @@ void handleResult(int code) {
     sendInterval = SEND_INTERVAL_MS;
     flashLed(150);
   } else if (code == 400) {
-    clearFailure();                   // server answered, so the network is fine
-    sendInterval = SEND_INTERVAL_MS;  // do not retry this reading
+    clearFailure();                   // server answered
+    sendInterval = SEND_INTERVAL_MS;  
     Serial.println("400: reading rejected, not retrying it");
   } else if (code == 401) {
     keyRejected = true;
@@ -175,7 +175,7 @@ void handleResult(int code) {
     sendInterval = MOUNT_RETRY_MS;
     Serial.println("409: mount height not set in the database. Retrying in 5 minutes.");
   } else {
-    // 500, other codes, or negative (-1 refused, -11 timeout, ...)
+    // 500, other codes or negative 
     sendInterval = SEND_INTERVAL_MS;
     Serial.println("Send failed: reading lost, trying again next cycle");
     markFailure();
@@ -206,7 +206,7 @@ void loop() {
     return;
   }
 
-  // time for the next attempt?
+  // time for the next attempt
   if (firstCycle || millis() - lastAttempt >= sendInterval) {
     firstCycle = false;
     lastAttempt = millis();
