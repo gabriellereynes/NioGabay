@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Swal from 'sweetalert2'
-import type { AlertLevel, ReadingRange } from '~~/shared/types/api'
+import type { AlertCode, AlertLevel, ManualAlertInput, ReadingRange } from '~~/shared/types/api'
 
 definePageMeta({ layout: 'system-admin', middleware: 'admin', allowedRoles: ['admin'] })
 
@@ -28,22 +28,20 @@ const {
   errorMessage: readingsError,
   pending: readingsPending
 } = useReadings({ staff: true, range })
-const {
-  items: alerts,
-  total: alertsTotal,
-  limit: alertsLimit,
-  page: alertsPage,
-  totalPages: alertsTotalPages,
-  pending: alertsPending,
-  errorMessage: alertsError,
-  previousPage: previousAlertsPage,
-  nextPage: nextAlertsPage,
-  acknowledge: acknowledgeAlert
-} = useAlerts()
-const alertActionError = ref('')
-const acknowledgingIds = ref<number[]>([])
+const { me, refresh: refreshMe } = useAuth()
+await refreshMe()
+const isAdmin = computed(() => me.value?.role === 'admin')
+const recentAlerts = ref<{ refresh: () => Promise<unknown> } | null>(null)
+const manualAlertBusy = ref(false)
 const thresholdSaveInProgress = ref(false)
 const ranges: ReadingRange[] = ['24h', '7d', '30d', '90d']
+const toast = Swal.mixin({
+  toast: true,
+  position: 'top-end',
+  showConfirmButton: false,
+  timer: 3500,
+  timerProgressBar: true
+})
 
 const requestErrorMessage = (error: unknown) => {
   const requestError = error as {
@@ -120,33 +118,122 @@ const editThreshold = async (level: AlertLevel) => {
   }
 }
 
-const acknowledge = async (id: number) => {
-  const result = await Swal.fire({
-    title: 'Acknowledge alert?',
-    text: 'Are you sure you want to acknowledge this alert?',
-    icon: 'warning',
+const formatTime = (value: string | null) => value ? new Date(value).toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) : 'No reading yet'
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+})[character]!)
+
+const manualAlertErrorMessage = (error: unknown) => {
+  const requestError = error as {
+    data?: { statusMessage?: string }
+    statusMessage?: string
+    message?: string
+  }
+  return requestError.data?.statusMessage
+    ?? requestError.statusMessage
+    ?? requestError.message
+    ?? 'Unable to create the manual alert.'
+}
+
+const createManualAlert = async (prefill = '') => {
+  if (!isAdmin.value || manualAlertBusy.value) return
+
+  const levelOptions = alertLevels.value
+    .map(level => `<option value="${level.code}">${escapeHtml(level.label)}</option>`)
+    .join('')
+  const result = await Swal.fire<{ message: string; alert_level: AlertCode | null }>({
+    title: 'Create Manual Alert',
+    html: `
+      <div class="swal-form manual-alert-form">
+        <label for="manual-alert-level">Alert level
+          <select id="manual-alert-level">
+            <option value="">General notice</option>
+            ${levelOptions}
+          </select>
+        </label>
+        <label for="manual-alert-message">Message
+          <textarea id="manual-alert-message" maxlength="320" rows="4" required>${escapeHtml(prefill)}</textarea>
+        </label>
+        <small id="manual-alert-counter" class="field-counter">${prefill.length}/320</small>
+      </div>
+    `,
     showCancelButton: true,
-    confirmButtonText: 'Yes, acknowledge it',
+    confirmButtonText: 'Continue',
     cancelButtonText: 'Cancel',
     confirmButtonColor: '#087f82',
-    cancelButtonColor: '#6f7d83'
+    cancelButtonColor: '#6f7d83',
+    focusConfirm: false,
+    didOpen: () => {
+      const messageInput = Swal.getPopup()?.querySelector<HTMLTextAreaElement>('#manual-alert-message')
+      const counter = Swal.getPopup()?.querySelector<HTMLElement>('#manual-alert-counter')
+      messageInput?.addEventListener('input', () => {
+        if (counter && messageInput) counter.textContent = `${messageInput.value.length}/320`
+      })
+    },
+    preConfirm: () => {
+      const popup = Swal.getPopup()
+      const message = popup?.querySelector<HTMLTextAreaElement>('#manual-alert-message')?.value.trim() ?? ''
+      const level = popup?.querySelector<HTMLSelectElement>('#manual-alert-level')?.value ?? ''
+      if (message.length < 1 || message.length > 320) {
+        Swal.showValidationMessage('Enter a message between 1 and 320 characters.')
+        return false
+      }
+      const selectedLevel = alertLevels.value.find(option => option.code === level)?.code
+      if (level && !selectedLevel) {
+        Swal.showValidationMessage('Select an available alert level.')
+        return false
+      }
+      return { message, alert_level: selectedLevel ?? null }
+    }
   })
 
-  if (!result.isConfirmed) return
+  if (!result.isConfirmed || !result.value) return
 
-  acknowledgingIds.value = [...acknowledgingIds.value, id]
-  alertActionError.value = ''
-  try {
-    await acknowledgeAlert(id)
-    await refreshStatus()
-  } catch (error: unknown) {
-    const requestError = error as { data?: { statusMessage?: string }; statusMessage?: string; message?: string }
-    alertActionError.value = requestError.data?.statusMessage ?? requestError.statusMessage ?? requestError.message ?? 'Unable to acknowledge alert.'
-  } finally {
-    acknowledgingIds.value = acknowledgingIds.value.filter(alertId => alertId !== id)
-  }
+  const confirmation = await Swal.fire({
+    title: 'Confirm manual alert?',
+    text: 'This alert will appear on the dashboard for all staff and admins.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Create alert',
+    cancelButtonText: 'Back',
+    confirmButtonColor: '#087f82',
+    cancelButtonColor: '#6f7d83',
+    showLoaderOnConfirm: true,
+    allowOutsideClick: () => !Swal.isLoading(),
+    preConfirm: async () => {
+      manualAlertBusy.value = true
+      try {
+        const body: ManualAlertInput = {
+          ...result.value!,
+          send_sms: false
+        }
+        await $fetch('/api/admin/alerts', { method: 'POST', body })
+        await recentAlerts.value?.refresh()
+        await refreshStatus()
+        return true
+      } catch (error) {
+        Swal.showValidationMessage(manualAlertErrorMessage(error))
+        return false
+      } finally {
+        manualAlertBusy.value = false
+      }
+    }
+  })
+  if (!confirmation.isConfirmed) return
+
+  await toast.fire({ icon: 'success', title: 'Manual alert created.' })
 }
-const formatTime = (value: string | null) => value ? new Date(value).toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) : 'No reading yet'
+
+const offlineAlertPrefill = computed(() => {
+  const lastReadingAt = status.value?.last_reading_at
+  if (!lastReadingAt) return 'Sensor offline. No data received yet.'
+  return `Sensor offline. Last update: ${formatTime(lastReadingAt ?? null)}.`
+})
 
 </script>
 
@@ -155,11 +242,22 @@ const formatTime = (value: string | null) => value ? new Date(value).toLocaleStr
     <ErrorNotice v-if="statusError" :message="statusError" />
     <div v-if="statusPending && !status" class="panel">Loading live status...</div>
     <template v-if="status">
-    <div v-if="isOffline" class="offline-notice"><strong>No recent sensor data.</strong> Last update: {{ lastUpdated }}. The displayed level may be old.</div>
+    <div v-if="isOffline" class="offline-banner-row">
+      <div class="offline-notice"><strong>No recent data.</strong> Last update at {{ lastUpdated }}. The displayed level may be old.</div>
+      <button
+        v-if="isAdmin"
+        class="button primary-button"
+        type="button"
+        :disabled="manualAlertBusy || alertLevelsPending"
+        @click="createManualAlert(offlineAlertPrefill)"
+      >
+        Create manual alert
+      </button>
+    </div>
     <div v-if="status.sensor.mount_height_cm === null" class="offline-notice"><strong>Mount height not set.</strong> Readings are not being accepted.</div>
     <div class="metric-grid">
       <article class="metric-card primary">
-        <span class="eyebrow">CURRENT WATER LEVEL</span>
+        <span class="eyebrow">{{ isOffline ? 'LAST REPORTED WATER LEVEL' : 'CURRENT WATER LEVEL' }}</span>
         <div class="metric-value"><template v-if="hasData">{{ status.water_level_ft }} <small>ft</small></template><template v-else>No data yet</template></div>
         <div class="metric-meta"><span class="level-pill" :class="`level-${status.alert_level}`">{{ status.alert_label }}</span><span>{{ lastUpdated }}</span><span v-if="hasData">{{ status.water_level_cm }} cm</span><span v-if="status.latest_reading">Raw distance: {{ status.latest_reading.distance_cm }} cm</span></div>
       </article>
@@ -216,48 +314,21 @@ const formatTime = (value: string | null) => value ? new Date(value).toLocaleStr
       </article>
     </div>
     </template>
-    <article class="panel">
-      <div class="panel-heading">
-        <div><span class="eyebrow">RECENT ALERTS</span><h2>Review and acknowledge</h2></div>
-        <NuxtLink to="/system-admin/flood-reports" class="text-link">View reports →</NuxtLink>
-      </div>
-      <ErrorNotice v-if="alertActionError" :message="alertActionError" />
-      <ErrorNotice v-if="alertsError" :message="alertsError" />
-      <div v-if="alertsPending && !alerts.length" class="alert-state">Loading alerts...</div>
-      <div v-else-if="alertsError && !alerts.length" class="alert-state">Alerts could not be loaded.</div>
-      <div v-else-if="!alerts.length" class="alert-state">No alerts yet.</div>
-      <template v-else>
-        <div class="alert-list">
-          <div v-for="alert in alerts" :key="alert.id" class="alert-row">
-            <span class="level-pill" :class="`level-${alert.alert_level ?? 'normal'}`">{{ alert.alert_label ?? 'General notice' }}</span>
-            <div class="alert-copy">
-              <small class="tag">{{ alert.source === 'sensor' ? 'Sensor' : 'Manual' }}</small>
-              <p>{{ alert.message }}</p>
-              <small>Triggered {{ formatTime(alert.triggered_at) }}<template v-if="alert.created_by_name"> · Sent by {{ alert.created_by_name }}</template></small>
-              <small v-if="alert.acknowledged_at">Acknowledged by {{ alert.acknowledged_by_name ?? 'Unknown user' }} · {{ formatTime(alert.acknowledged_at) }}</small>
-              <small v-else>Not acknowledged yet</small>
-            </div>
-            <button v-if="!alert.acknowledged_at" class="button secondary" :disabled="acknowledgingIds.includes(alert.id)" @click="acknowledge(alert.id)">
-              {{ acknowledgingIds.includes(alert.id) ? 'Acknowledging...' : 'Acknowledge' }}
-            </button>
-            <span v-else class="acknowledged">Acknowledged</span>
-          </div>
-        </div>
-        <div class="alert-pagination">
-          <label>Per page
-            <select v-model.number="alertsLimit">
-              <option :value="10">10</option>
-              <option :value="20">20</option>
-              <option :value="50">50</option>
-            </select>
-          </label>
-          <span>Page {{ alertsPage }} of {{ alertsTotalPages }} · {{ alertsTotal }} alerts</span>
-          <div>
-            <button class="button secondary" :disabled="alertsPage <= 1" @click="previousAlertsPage">Previous</button>
-            <button class="button secondary" :disabled="alertsPage >= alertsTotalPages" @click="nextAlertsPage">Next</button>
-          </div>
+    <RecentAlerts ref="recentAlerts" @acknowledged="refreshStatus">
+      <template #action>
+        <div class="recent-alert-actions">
+          <button
+            v-if="isAdmin"
+            class="button primary-button"
+            type="button"
+            :disabled="manualAlertBusy || alertLevelsPending"
+            @click="createManualAlert()"
+          >
+            Create Manual Alert
+          </button>
+          <NuxtLink to="/system-admin/flood-reports" class="text-link">View reports →</NuxtLink>
         </div>
       </template>
-    </article>
+    </RecentAlerts>
   </section>
 </template>

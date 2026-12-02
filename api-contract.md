@@ -42,7 +42,7 @@ This file says exactly what data every route sends and receives, so the public p
 | See dashboard, history chart, alert list, thresholds | | ✓ | ✓ |
 | Acknowledge an alert | | ✓ | ✓ |
 | Write announcements and flood reports | | ✓ | ✓ |
-| Send a manual alert (with SMS) | | | ✓ |
+| Create a manual alert | | | ✓ |
 | Change alert thresholds | | | ✓ |
 | Manage evacuation centers and emergency contacts | | | ✓ |
 | Manage users, view SMS subscribers | | | ✓ |
@@ -63,15 +63,15 @@ This file says exactly what data every route sends and receives, so the public p
 | POST | `/api/public/subscribe` | Public | Planned |
 | GET | `/api/staff/status` | Staff, Admin | Planned |
 | GET | `/api/staff/readings` | Staff, Admin | Planned |
-| GET | `/api/staff/alert-levels` | Staff, Admin | Planned |
-| GET | `/api/staff/alerts` | Staff, Admin | Planned |
-| POST | `/api/staff/alerts/:id/acknowledge` | Staff, Admin | Planned |
+| GET | `/api/staff/alert-levels` | Staff, Admin | **Built** |
+| GET | `/api/staff/alerts` | Staff, Admin | **Built** |
+| POST | `/api/staff/alerts/:id/acknowledge` | Staff, Admin | **Built** |
 | GET, POST | `/api/staff/announcements` | Staff, Admin | Planned |
 | PATCH, DELETE | `/api/staff/announcements/:id` | Staff, Admin | Planned |
 | GET, POST | `/api/staff/flood-reports` | Staff, Admin | Planned |
 | PATCH | `/api/staff/flood-reports/:id` | Staff, Admin | Planned |
 | PATCH | `/api/admin/alert-levels/:id` | Admin | Planned |
-| POST | `/api/admin/alerts` | Admin | Planned |
+| POST | `/api/admin/alerts` | Admin | **Built** |
 | POST | `/api/admin/evacuation-centers` | Admin | Planned |
 | PATCH, DELETE | `/api/admin/evacuation-centers/:id` | Admin | Planned |
 | GET, POST | `/api/admin/emergency-contacts` | Admin | Planned |
@@ -436,7 +436,7 @@ Returns the updated `AlertLevel`. The order must stay yellow < orange < red, or 
 
 #### `POST /api/admin/alerts`
 
-Sends a manual alert. It appears in the alert list, and when `send_sms` is `true` it will also text every active subscriber.
+Creates a manual alert for the staff and admin dashboards. It appears in the alert list like a sensor alert but does not change the live water level or alert level. SMS is not part of this route; `send_sms` is accepted and ignored for compatibility.
 
 <!-- type: ManualAlertInput -->
 ```json
@@ -447,7 +447,7 @@ Sends a manual alert. It appears in the alert list, and when `send_sms` is `true
 }
 ```
 
-`message` is 1 to 320 characters. `alert_level` may be `null` for a general notice. Returns **201** with the new `AlertRecord`. Until the SMS service is connected, `send_sms: true` is accepted but nothing is sent.
+`message` is trimmed and must be 1 to 320 characters. `alert_level` may be `null` for a general notice. Returns **201** with the new `AlertRecord`.
 
 #### Evacuation centers
 
