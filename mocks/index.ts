@@ -99,8 +99,13 @@ export const mockReadings24h: ReadingsResponse = makeMockReadings(24)
 
 // ---------- Alerts ----------
 export const mockAlerts: Paged<AlertRecord> = {
-  total: 3,
+  total: 4,
   items: [
+    {
+      id: 4, source: 'manual', alert_level: null, alert_label: null,
+      message: 'Sample general notice: please stay alert for further updates.', water_level_cm: null,
+      triggered_at: minutesAgo(5), created_by_name: 'Sample Admin', acknowledged_by_name: null, acknowledged_at: null
+    },
     {
       id: 3, source: 'sensor', alert_level: 'orange', alert_label: 'Orange - Alert',
       message: 'Orange - Alert: water level is 92 cm (3 ft).', water_level_cm: 92,

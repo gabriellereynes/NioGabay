@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import Swal from 'sweetalert2'
 import type { ReadingRange } from '~~/shared/types/api'
 
 definePageMeta({ layout: 'staff', middleware: 'staff', allowedRoles: ['staff', 'admin'] })
@@ -21,49 +20,7 @@ const {
   errorMessage: readingsError,
   pending: readingsPending
 } = useReadings({ staff: true, range })
-const {
-  items: alerts,
-  total: alertsTotal,
-  limit: alertsLimit,
-  page: alertsPage,
-  totalPages: alertsTotalPages,
-  pending: alertsPending,
-  errorMessage: alertsError,
-  previousPage: previousAlertsPage,
-  nextPage: nextAlertsPage,
-  acknowledge: acknowledgeAlert
-} = useAlerts()
-const alertActionError = ref('')
-const acknowledgingIds = ref<number[]>([])
 const ranges: ReadingRange[] = ['24h', '7d', '30d', '90d']
-
-const acknowledge = async (id: number) => {
-  const result = await Swal.fire({
-    title: 'Acknowledge alert?',
-    text: 'Are you sure you want to acknowledge this alert?',
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonText: 'Yes, acknowledge it',
-    cancelButtonText: 'Cancel',
-    confirmButtonColor: '#087f82',
-    cancelButtonColor: '#6f7d83'
-  })
-
-  if (!result.isConfirmed) return
-
-  acknowledgingIds.value = [...acknowledgingIds.value, id]
-  alertActionError.value = ''
-  try {
-    await acknowledgeAlert(id)
-    await refreshStatus()
-  } catch (error: unknown) {
-    const requestError = error as { data?: { statusMessage?: string }; statusMessage?: string; message?: string }
-    alertActionError.value = requestError.data?.statusMessage ?? requestError.statusMessage ?? requestError.message ?? 'Unable to acknowledge alert.'
-  } finally {
-    acknowledgingIds.value = acknowledgingIds.value.filter(alertId => alertId !== id)
-  }
-}
-const formatTime = (value: string | null) => value ? new Date(value).toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) : 'No reading yet'
 
 </script>
 
@@ -72,11 +29,11 @@ const formatTime = (value: string | null) => value ? new Date(value).toLocaleStr
     <ErrorNotice v-if="statusError" :message="statusError" />
     <div v-if="statusPending && !status" class="panel">Loading live status...</div>
     <template v-if="status">
-    <div v-if="isOffline" class="offline-notice"><strong>No recent sensor data.</strong> Last update: {{ lastUpdated }}. The displayed level may be old.</div>
+    <div v-if="isOffline" class="offline-notice"><strong>No recent data.</strong> Last update at {{ lastUpdated }}. The displayed level may be old.</div>
     <div v-if="status.sensor.mount_height_cm === null" class="offline-notice"><strong>Mount height not set.</strong> Readings are not being accepted.</div>
     <div class="metric-grid">
       <article class="metric-card primary">
-        <span class="eyebrow">CURRENT WATER LEVEL</span>
+        <span class="eyebrow">{{ isOffline ? 'LAST REPORTED WATER LEVEL' : 'CURRENT WATER LEVEL' }}</span>
         <div class="metric-value"><template v-if="hasData">{{ status.water_level_ft }} <small>ft</small></template><template v-else>No data yet</template></div>
         <div class="metric-meta"><span class="level-pill" :class="`level-${status.alert_level}`">{{ status.alert_label }}</span><span>{{ lastUpdated }}</span><span v-if="hasData">{{ status.water_level_cm }} cm</span><span v-if="status.latest_reading">Raw distance: {{ status.latest_reading.distance_cm }} cm</span></div>
       </article>
@@ -107,48 +64,10 @@ const formatTime = (value: string | null) => value ? new Date(value).toLocaleStr
       <article class="panel"><div class="panel-heading"><div><span class="eyebrow">ALERT LEVELS</span><h2>Threshold guide</h2></div></div><div class="level-list"><div v-for="level in status.levels" :key="level.id" class="level-row"><span class="level-dot" :class="`level-${level.code}`"></span><div><strong>{{ level.label }}</strong><small>{{ level.description }}</small></div><b>{{ level.level_ft }} ft</b></div></div></article>
     </div>
     </template>
-    <article class="panel">
-      <div class="panel-heading">
-        <div><span class="eyebrow">RECENT ALERTS</span><h2>Review and acknowledge</h2></div>
+    <RecentAlerts @acknowledged="refreshStatus">
+      <template #action>
         <NuxtLink to="/staff/flood-reports" class="text-link">View reports →</NuxtLink>
-      </div>
-      <ErrorNotice v-if="alertActionError" :message="alertActionError" />
-      <ErrorNotice v-if="alertsError" :message="alertsError" />
-      <div v-if="alertsPending && !alerts.length" class="alert-state">Loading alerts...</div>
-      <div v-else-if="alertsError && !alerts.length" class="alert-state">Alerts could not be loaded.</div>
-      <div v-else-if="!alerts.length" class="alert-state">No alerts yet.</div>
-      <template v-else>
-        <div class="alert-list">
-          <div v-for="alert in alerts" :key="alert.id" class="alert-row">
-            <span class="level-pill" :class="`level-${alert.alert_level ?? 'normal'}`">{{ alert.alert_label ?? 'General notice' }}</span>
-            <div class="alert-copy">
-              <small class="tag">{{ alert.source === 'sensor' ? 'Sensor' : 'Manual' }}</small>
-              <p>{{ alert.message }}</p>
-              <small>Triggered {{ formatTime(alert.triggered_at) }}<template v-if="alert.created_by_name"> · Sent by {{ alert.created_by_name }}</template></small>
-              <small v-if="alert.acknowledged_at">Acknowledged by {{ alert.acknowledged_by_name ?? 'Unknown user' }} · {{ formatTime(alert.acknowledged_at) }}</small>
-              <small v-else>Not acknowledged yet</small>
-            </div>
-            <button v-if="!alert.acknowledged_at" class="button secondary" :disabled="acknowledgingIds.includes(alert.id)" @click="acknowledge(alert.id)">
-              {{ acknowledgingIds.includes(alert.id) ? 'Acknowledging...' : 'Acknowledge' }}
-            </button>
-            <span v-else class="acknowledged">Acknowledged</span>
-          </div>
-        </div>
-        <div class="alert-pagination">
-          <label>Per page
-            <select v-model.number="alertsLimit">
-              <option :value="10">10</option>
-              <option :value="20">20</option>
-              <option :value="50">50</option>
-            </select>
-          </label>
-          <span>Page {{ alertsPage }} of {{ alertsTotalPages }} · {{ alertsTotal }} alerts</span>
-          <div>
-            <button class="button secondary" :disabled="alertsPage <= 1" @click="previousAlertsPage">Previous</button>
-            <button class="button secondary" :disabled="alertsPage >= alertsTotalPages" @click="nextAlertsPage">Next</button>
-          </div>
-        </div>
       </template>
-    </article>
+    </RecentAlerts>
   </section>
 </template>
