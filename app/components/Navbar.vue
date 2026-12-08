@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref } from 'vue'
 
@@ -14,59 +13,62 @@ const navLinks = [
 </script>
 
 <template>
-  <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-md">
+  <header class="sticky top-0 z-50 border-b-2 border-[#123458]/15 bg-[#DED6C9] shadow-xs">
 
-    <nav class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-8">
+    <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 md:px-8">
 
       <!-- LOGO -->
       <NuxtLink
         to="/"
-        class="text-2xl font-bold tracking-tight text-blue-900 transition hover:text-blue-700"
+        class="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#123458] transition hover:opacity-90"
         @click="isMenuOpen = false"
       >
-        NioGabay
+        <span class="flex h-8 w-8 items-center justify-center rounded-sm bg-[#123458] text-[#EDF7BD]">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3v7m0 0l-3-3m3 3l3-3" />
+          </svg>
+        </span>
+        <span>Nio<span class="text-[#356C7A]">Gabay</span></span>
       </NuxtLink>
 
       <!-- DESKTOP NAVIGATION -->
-      <div class="hidden items-center gap-6 lg:flex">
+      <div class="hidden items-center gap-1.5 lg:flex">
 
         <NuxtLink
           v-for="link in navLinks"
           :key="link.path"
           :to="link.path"
-          active-class="text-blue-800 font-bold"
-          exact-active-class="text-blue-800 font-bold"
-          class="text-sm font-medium text-slate-600 transition hover:text-blue-700"
+          active-class="bg-[#EDF7BD]/85 font-bold text-[#123458] ring-1 ring-inset ring-[#123458]/20"
+          exact-active-class="bg-[#EDF7BD]/85 font-bold text-[#123458] ring-1 ring-inset ring-[#123458]/20"
+          class="rounded-sm px-3.5 py-2 text-sm font-semibold text-[#123458]/85 transition hover:bg-[#123458]/10 hover:text-[#123458]"
         >
           {{ link.label }}
         </NuxtLink>
 
         <NuxtLink
           to="/login"
-          class="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold !text-white shadow-sm transition hover:bg-blue-800"
+          class="ml-2 rounded-sm border border-[#4E8D9C]/40 bg-[#123458] px-5 py-2 text-sm font-bold !text-[#EDF7BD] shadow-xs transition hover:bg-[#194572]"
         >
           Login
         </NuxtLink>
 
         <!-- AUTHENTICATED USER MENU (DESKTOP) -->
-        <div v-if="me" class="flex items-center gap-3 border-l border-slate-200 pl-6">
-          <span class="text-sm font-medium text-slate-700">
+        <div v-if="me" class="ml-2 flex items-center gap-3 border-l border-[#123458]/20 pl-5">
+          <span class="flex items-center gap-2 text-sm font-semibold text-[#123458]">
             {{ me.full_name }}
-            <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-500 uppercase">{{ me.role }}</span>
+            <span class="rounded-sm bg-[#123458]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#123458]">
+              {{ me.role }}
+            </span>
           </span>
           <LogoutButton />
         </div>
-
-
-
-
 
       </div>
 
       <!-- MOBILE MENU BUTTON -->
       <button
         type="button"
-        class="rounded-lg px-3 py-2 text-2xl text-slate-700 transition hover:bg-slate-100 lg:hidden"
+        class="inline-flex items-center justify-center rounded-sm border border-[#123458]/25 bg-[#DED6C9] px-3 py-2 text-xl font-bold text-[#123458] transition hover:bg-[#123458]/10 lg:hidden"
         @click="isMenuOpen = !isMenuOpen"
         :aria-expanded="isMenuOpen"
         aria-label="Toggle navigation menu"
@@ -79,36 +81,38 @@ const navLinks = [
     <!-- MOBILE NAVIGATION -->
     <div
       v-if="isMenuOpen"
-      class="border-t border-slate-200 bg-white px-5 py-5 lg:hidden"
+      class="border-t border-[#123458]/15 bg-[#DED6C9] px-5 py-5 lg:hidden"
     >
-      <div class="mx-auto flex max-w-7xl flex-col gap-4">
+      <div class="mx-auto flex max-w-7xl flex-col gap-2">
 
         <NuxtLink
           v-for="link in navLinks"
           :key="link.path"
           :to="link.path"
-          active-class="text-blue-800 font-bold"
-          exact-active-class="text-blue-800 font-bold"
-          class="text-sm font-medium text-slate-600 transition hover:text-blue-700"
+          active-class="bg-[#EDF7BD]/85 font-bold text-[#123458] ring-1 ring-inset ring-[#123458]/20"
+          exact-active-class="bg-[#EDF7BD]/85 font-bold text-[#123458] ring-1 ring-inset ring-[#123458]/20"
+          class="rounded-sm px-3.5 py-2.5 text-sm font-semibold text-[#123458]/85 transition hover:bg-[#123458]/10 hover:text-[#123458]"
           @click="isMenuOpen = false"
         >
           {{ link.label }}
         </NuxtLink>
 
-        <!--LOGIN BUTTON-->
+        <!-- LOGIN BUTTON -->
         <NuxtLink
           to="/login"
-          class="w-fit self-start rounded-lg bg-blue-700 px-5 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800"
+          class="mt-2 inline-flex w-fit self-start rounded-sm border border-[#4E8D9C]/40 bg-[#123458] px-5 py-2.5 text-center text-sm font-bold !text-[#EDF7BD] shadow-xs transition hover:bg-[#194572]"
           @click="isMenuOpen = false"
-          >
-            Login
+        >
+          Login
         </NuxtLink>
 
         <!-- AUTHENTICATED USER MENU (MOBILE) -->
-        <div v-if="me" class="mt-2 flex flex-col gap-3 border-t border-slate-200 pt-4">
-          <div class="text-sm font-medium text-slate-700">
-            {{ me.full_name }}
-            <span class="ml-1 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-500 uppercase">{{ me.role }}</span>
+        <div v-if="me" class="mt-3 flex flex-col gap-3 border-t border-[#123458]/15 pt-4">
+          <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#123458]">
+            <span>{{ me.full_name }}</span>
+            <span class="rounded-sm bg-[#123458]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#123458]">
+              {{ me.role }}
+            </span>
           </div>
           <LogoutButton @click="isMenuOpen = false" />
         </div>
