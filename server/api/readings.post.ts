@@ -6,17 +6,14 @@
 //   body    { "distance_cm": 182.4 }   <- distance from the sensor down to the water surface
 //
 // What it does:
-//   1. checks the device key
-//   2. converts distance -> water level (mount height minus distance)
-//   3. saves the reading
-//   4. creates an alert when the water crosses UP into a higher level
-import { hashDeviceKey, pickAlertLevel, type AlertLevel } from '../utils/flood'
+//   - checks the device key
+//   - converts distance -> water level (mount height minus distance)
+//   - saves the reading
+//   - creates an alert when the water crosses UP into a higher level
+import { hashDeviceKey } from '../utils/flood'
+import { pickLevel } from '../utils/floodStatus'
+import type { AlertLevel } from '../../shared/types/api'
  
-// Accepted distance range. Real ultrasonic sensors report 0 (or a tiny number) when the
-// echo fails or the target is inside their blind zone, and that is NOT a real reading:
-// 0 would be converted to "water as high as the sensor" and raise a false red alert.
-// Water coming within 20 cm of a sensor mounted above it would be far past red anyway.
-// Check your sensor's datasheet; lower MIN only if its real minimum range is smaller.
 const MIN_DISTANCE_CM = 20
 const MAX_DISTANCE_CM = 500 // ultrasonic sensors can't measure beyond this anyway
 const ALERT_COOLDOWN_MINUTES = 10 // don't repeat the same alert level within this time
@@ -32,9 +29,6 @@ export default defineEventHandler(async (event) => {
   }
  
   // --- 2. Validate the body -------------------------------------------
-  // We parse the JSON ourselves instead of using readBody(): the Content-Type header does
-  // not matter this way. (Arduino's HTTPClient can label a body "form-urlencoded" by
-  // default, which would make readBody() misread perfectly good JSON.)
   const raw = await readRawBody(event, 'utf8')
   let body: { distance_cm?: unknown } | null = null
   try {
@@ -80,8 +74,6 @@ export default defineEventHandler(async (event) => {
   }
  
   // --- 4. Distance -> water level -------------------------------------
-  // The sensor hangs above the water and measures DOWN. The farther the
-  // water surface, the lower the water. Clamp at 0 so noise can't go negative.
   const distanceCm = round1(distance)
   const waterLevelCm = round1(Math.max(0, Number(sensor.mount_height_cm) - distanceCm))
  
@@ -107,9 +99,9 @@ export default defineEventHandler(async (event) => {
   }
  
   const levels = (levelRows ?? []) as AlertLevel[]
-  const newLevel = pickAlertLevel(levels, waterLevelCm)
-  const oldLevel = previous ? pickAlertLevel(levels, Number(previous.water_level_cm)) : null
- 
+  const newLevel = pickLevel(levels, waterLevelCm)
+  const oldLevel = previous ? pickLevel(levels, Number(previous.water_level_cm)) : null
+  
   // --- 6. Save the reading --------------------------------------------
   const { data: reading, error: insertError } = await db
     .from('readings')

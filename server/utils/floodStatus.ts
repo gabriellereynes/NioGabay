@@ -28,9 +28,12 @@ export interface StatusParts {
   latest: LatestReading | null
 }
 
-// Same rule as the sensor endpoint: the highest level the water has reached, or null.
-const pickLevel = (levels: AlertLevel[], cm: number): AlertLevel | null => {
-  let found: AlertLevel | null = null
+export const pickLevel = <T extends Pick<AlertLevel, 'level_cm'>>(
+  levels: readonly T[],
+  cm: number
+): T | null => {
+  if (!Number.isFinite(cm)) return null
+  let found: T | null = null
   for (const l of levels) {
     if (l.level_cm <= cm && (!found || l.level_cm > found.level_cm)) found = l
   }
