@@ -4,6 +4,12 @@ import type { AlertLevel, AlertLevelCode, FloodStatus } from '../../shared/types
 
 const CM_PER_FOOT = 30.48
 export const OFFLINE_AFTER_MINUTES = 5 // no reading for this long = sensor offline
+export const isSensorOnline = (recordedAt: string | null, now: number = Date.now()): boolean => {
+  if (!recordedAt) return false
+  const recordedMs = new Date(recordedAt).getTime()
+  if (!Number.isFinite(recordedMs)) return false
+  return now - recordedMs <= OFFLINE_AFTER_MINUTES * 60_000
+}
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
@@ -28,9 +34,12 @@ export interface StatusParts {
   latest: LatestReading | null
 }
 
-// Same rule as the sensor endpoint: the highest level the water has reached, or null.
-const pickLevel = (levels: AlertLevel[], cm: number): AlertLevel | null => {
-  let found: AlertLevel | null = null
+export const pickLevel = <T extends Pick<AlertLevel, 'level_cm'>>(
+  levels: readonly T[],
+  cm: number
+): T | null => {
+  if (!Number.isFinite(cm)) return null
+  let found: T | null = null
   for (const l of levels) {
     if (l.level_cm <= cm && (!found || l.level_cm > found.level_cm)) found = l
   }
@@ -123,15 +132,16 @@ export async function loadStatus(): Promise<StatusParts> {
     }
   } else {
     const level = pickLevel(levels, latest.water_level_cm)
-    const ageMs = Date.now() - new Date(latest.recorded_at).getTime()
     status = {
-      sensor_online: ageMs <= OFFLINE_AFTER_MINUTES * 60_000,
+      sensor_online: isSensorOnline(latest.recorded_at),
       last_reading_at: latest.recorded_at,
       water_level_cm: latest.water_level_cm,
       water_level_ft: round1(latest.water_level_cm / CM_PER_FOOT),
       alert_level: (level?.code ?? 'normal') as AlertLevelCode,
       alert_label: level?.label ?? 'Normal',
       levels
+
+      
     }
   }
 

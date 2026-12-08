@@ -61,17 +61,17 @@ const requestErrorMessage = (error: unknown, fallback: string) => {
     ?? fallback
 }
 
-const optionalText = (value: string) => value.trim() || null
+const optionalText = (value: string | null | undefined) => value?.trim() || null
 const optionalNumber = (value: OptionalNumber): number | null =>
   value === '' || value === null ? null : value
 
 const validateForm = (values: CenterForm = form): string | null => {
   const name = values.name.trim()
-  if (name.length < 1 || name.length > 120) return 'name must be 1 to 120 characters'
-  if (values.address.length > 300) return 'address must be 300 characters or fewer'
-  if (values.contact_person.length > 100) return 'contact_person must be 100 characters or fewer'
-  if (values.contact_number.length > 40) return 'contact_number must be 40 characters or fewer'
-  if (values.notes.length > 1000) return 'notes must be 1000 characters or fewer'
+  if (!name || name.length > 120) return 'name must be 1 to 120 characters'
+  if ((values.address?.length ?? 0) > 300) return 'address must be 300 characters or fewer'
+  if ((values.contact_person?.length ?? 0) > 100) return 'contact_person must be 100 characters or fewer'
+  if ((values.contact_number?.length ?? 0) > 40) return 'contact_number must be 40 characters or fewer'
+  if ((values.notes?.length ?? 0) > 1000) return 'notes must be 1000 characters or fewer'
 
   if (values.latitude !== '' && values.latitude !== null
     && (!Number.isFinite(values.latitude) || values.latitude < -90 || values.latitude > 90)) {

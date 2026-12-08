@@ -23,17 +23,22 @@ import type {
 } from '~~/shared/types/api'
 import { toRaw } from 'vue'
 
-const USE_MOCK_DATA = true
-const MOCK_ME = mockMeStaff
-// Switch MOCK_ME to mockMe for admin or mockMeStaff for staff testing.
+type FetchOptions = NonNullable<Parameters<typeof $fetch>[1]>
+
+// Which mock user to act as when mock data is on.
+// Switch to mockMe (admin), mockMeDisasterAdmin, or mockMeStaff for testing.
+const MOCK_ME: Me = mockMeStaff
 
 const clone = <T>(value: T): T => structuredClone(toRaw(value))
 const plainItems = <T extends object>(items: T[]) => items.map(item => ({ ...toRaw(item) }))
 
-const realRequest = async <T>(url: string, options?: RequestInit) =>
+const realRequest = async <T>(url: string, options?: FetchOptions) =>
   $fetch<T>(url, options)
 
 export const useBackend = () => {
+  // Controlled by NUXT_PUBLIC_USE_MOCK_DATA in .env (see runtimeConfig in nuxt.config.ts).
+  const USE_MOCK_DATA = Boolean(useRuntimeConfig().public.useMockData)
+
   const reportState = useState('mock-flood-reports', () => clone(mockFloodReports))
   const announcementState = useState('mock-announcements', () => clone(mockAnnouncements))
   const alertState = useState('mock-alerts', () => clone(mockAlerts))
@@ -75,7 +80,7 @@ export const useBackend = () => {
     if (USE_MOCK_DATA) {
       const alert = alertState.value.items.find(item => item.id === id)
       if (alert) {
-        alert.acknowledged_by_name = mockMe.full_name
+        alert.acknowledged_by_name = MOCK_ME.full_name
         alert.acknowledged_at = new Date().toISOString()
       }
       return alert
@@ -104,7 +109,7 @@ export const useBackend = () => {
         families_evacuated: input.families_evacuated,
         individuals_evacuated: input.individuals_evacuated,
         remarks: input.remarks ?? null,
-        created_by_name: mockMe.full_name
+        created_by_name: MOCK_ME.full_name
       }
       reportState.value.items.unshift(report)
       reportState.value.total++
@@ -112,7 +117,7 @@ export const useBackend = () => {
     }
     return realRequest<FloodReport>('/api/staff/flood-reports', {
       method: 'POST',
-      body: input as BodyInit
+      body: input
     })
   }
 
@@ -121,18 +126,13 @@ export const useBackend = () => {
       const report = reportState.value.items.find(item => item.id === id)
       if (!report) throw createError({ statusCode: 404, statusMessage: 'Flood report not found.' })
 
-      Object.assign(report, {
-        ...patch,
-        flooded_areas: patch.flooded_areas ?? null,
-        passable_roads: patch.passable_roads ?? null,
-        impassable_roads: patch.impassable_roads ?? null,
-        remarks: patch.remarks ?? null
-      })
+      // Only change the fields that were sent, like the real PATCH endpoint.
+      Object.assign(report, patch)
       return { ...toRaw(report) }
     }
     return realRequest<FloodReport>(`/api/staff/flood-reports/${id}`, {
       method: 'PATCH',
-      body: patch as BodyInit
+      body: patch
     })
   }
 
@@ -155,7 +155,7 @@ export const useBackend = () => {
         id: Date.now(),
         ...input,
         published_at: null,
-        created_by_name: mockMe.full_name,
+        created_by_name: MOCK_ME.full_name,
         created_at: now,
         updated_at: now
       }
@@ -165,7 +165,7 @@ export const useBackend = () => {
     }
     return realRequest<Announcement>('/api/staff/announcements', {
       method: 'POST',
-      body: { ...input, publish: false } as BodyInit
+      body: { ...input, publish: false }
     })
   }
 
@@ -180,6 +180,7 @@ export const useBackend = () => {
     updateFloodReport,
     getAnnouncements,
     createDraft,
+    // Still mock-only: no real endpoint is wired up here yet.
     evacuationCenters: clone(mockEvacuationCenters),
     emergencyContacts: clone(mockEmergencyContacts)
   }
