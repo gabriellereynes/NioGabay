@@ -196,10 +196,7 @@ export const mockMeStaff: Me = {
 export const mockUsers: UserRecord[] = [
   { ...mockMe, is_active: true, created_at: hoursAgo(72) },
   { ...mockMeDisasterAdmin, is_active: true, created_at: hoursAgo(60) },
-  {
-    ...mockMeStaff,
-    created_at: hoursAgo(48)
-  }
+  { ...mockMeStaff, is_active: true, created_at: hoursAgo(48) }
 ]
 
 export const mockSubscribers: Paged<Subscriber> = {

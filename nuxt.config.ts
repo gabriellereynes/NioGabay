@@ -1,4 +1,3 @@
-
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
@@ -17,6 +16,7 @@ export default defineNuxtConfig({
       compilerOptions: {
         types: ['node'],
       },
+      include: ['../vitest.config.ts'],
     },
   },
 
