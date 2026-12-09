@@ -4,12 +4,27 @@ import type { FloodReport, FloodReportInput, FloodReportPatch } from '~~/shared/
 
 definePageMeta({ layout: 'system-admin', middleware: 'admin', allowedRoles: ['admin'] })
 
-// Real data now: list, create and edit come from app/composables/useFloodReports.ts
+useHead({
+  title: 'Flood Reports | NioGabay'
+})
+
 const {
   items, total, limit, offset, page, totalPages,
   pending, busy, errorMessage: listError, statusCode,
   previousPage, nextPage, create, update
 } = useFloodReports()
+
+const { me, refresh: refreshMe } = useAuth()
+await refreshMe()
+
+const navLinks = [
+  { label: 'Overview', to: '/system-admin' },
+  { label: 'Flood Reports', to: '/system-admin/flood-reports' },
+  { label: 'Announcements', to: '/system-admin/announcements' },
+  { label: 'Evacuation Centers', to: '/system-admin/evacuation-centers' },
+  { label: 'Emergency Contacts', to: '/system-admin/emergency-contacts' },
+  { label: 'Users', to: '/system-admin/users' }
+]
 
 const blankForm = (): FloodReportInput => ({
   flooded_areas: '',
@@ -54,7 +69,6 @@ const isCount = (value: unknown) => typeof value === 'number' && Number.isIntege
 
 const submit = async () => {
   errorMessage.value = ''
-  // v-model.number gives '' when the box is empty, and the server only accepts real numbers.
   if (!isCount(form.families_evacuated) || !isCount(form.individuals_evacuated)) {
     errorMessage.value = 'Families and individuals evacuated must be whole numbers of 0 or more.'
     return
@@ -93,43 +107,45 @@ const escapeHtml = (value: string | number | null | undefined) => String(value ?
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#039;')
 
-/** Trim, and treat an empty box as "nothing" so it compares the same as null. */
 const clean = (value: string | null | undefined) => (value ?? '').trim() || null
+const editReport = async (report: FloodReport, draft?: FloodReportPatch) => {
+  const initialDraft: FloodReportPatch = draft ?? {
+    reported_at: report.reported_at ?? new Date().toISOString(),
+    flooded_areas: report.flooded_areas,
+    passable_roads: report.passable_roads,
+    impassable_roads: report.impassable_roads,
+    families_evacuated: report.families_evacuated,
+    individuals_evacuated: report.individuals_evacuated,
+    remarks: report.remarks
+  }
 
-const editReport = async (report: FloodReport, draft: FloodReportPatch = {
-  reported_at: report.reported_at ?? new Date().toISOString(),
-  flooded_areas: report.flooded_areas,
-  passable_roads: report.passable_roads,
-  impassable_roads: report.impassable_roads,
-  families_evacuated: report.families_evacuated,
-  individuals_evacuated: report.individuals_evacuated,
-  remarks: report.remarks
-}) => {
   const result = await Swal.fire({
     title: 'Edit flood report',
+    background: '#082032',
+    color: '#ffffff',
     html: `
       <div class="swal-form">
         <label for="reported-at">Date and time</label>
-        <input id="reported-at" class="swal2-input" type="datetime-local" value="${toDateTimeInput(draft.reported_at)}">
+        <input id="reported-at" class="swal2-input" type="datetime-local" value="${toDateTimeInput(initialDraft.reported_at)}">
         <label for="flooded-areas">Flooded areas</label>
-        <textarea id="flooded-areas" class="swal2-textarea" maxlength="2000">${escapeHtml(draft.flooded_areas ?? '')}</textarea>
+        <textarea id="flooded-areas" class="swal2-textarea" maxlength="2000">${escapeHtml(initialDraft.flooded_areas ?? '')}</textarea>
         <label for="passable-roads">Passable roads</label>
-        <textarea id="passable-roads" class="swal2-textarea" maxlength="2000">${escapeHtml(draft.passable_roads ?? '')}</textarea>
+        <textarea id="passable-roads" class="swal2-textarea" maxlength="2000">${escapeHtml(initialDraft.passable_roads ?? '')}</textarea>
         <label for="impassable-roads">Impassable roads</label>
-        <textarea id="impassable-roads" class="swal2-textarea" maxlength="2000">${escapeHtml(draft.impassable_roads ?? '')}</textarea>
+        <textarea id="impassable-roads" class="swal2-textarea" maxlength="2000">${escapeHtml(initialDraft.impassable_roads ?? '')}</textarea>
         <label for="families-evacuated">Families evacuated</label>
-        <input id="families-evacuated" class="swal2-input" type="number" min="0" step="1" value="${escapeHtml(draft.families_evacuated ?? 0)}">
+        <input id="families-evacuated" class="swal2-input" type="number" min="0" step="1" value="${escapeHtml(initialDraft.families_evacuated ?? 0)}">
         <label for="individuals-evacuated">Individuals evacuated</label>
-        <input id="individuals-evacuated" class="swal2-input" type="number" min="0" step="1" value="${escapeHtml(draft.individuals_evacuated ?? 0)}">
+        <input id="individuals-evacuated" class="swal2-input" type="number" min="0" step="1" value="${escapeHtml(initialDraft.individuals_evacuated ?? 0)}">
         <label for="remarks">Extra Remarks</label>
-        <textarea id="remarks" class="swal2-textarea" maxlength="2000">${escapeHtml(draft.remarks ?? '')}</textarea>
+        <textarea id="remarks" class="swal2-textarea" maxlength="2000">${escapeHtml(initialDraft.remarks ?? '')}</textarea>
       </div>
     `,
     showCancelButton: true,
     confirmButtonText: 'Apply Changes',
     cancelButtonText: 'Discard Changes',
-    confirmButtonColor: '#087f82',
-    cancelButtonColor: '#6f7d83',
+    confirmButtonColor: '#4E8D9C',
+    cancelButtonColor: '#1e3a52',
     focusConfirm: false,
     preConfirm: () => {
       const reportedAtValue = (document.getElementById('reported-at') as HTMLInputElement).value
@@ -160,6 +176,8 @@ const editReport = async (report: FloodReport, draft: FloodReportPatch = {
   const values = result.value as FloodReportPatch
   const confirmation = await Swal.fire({
     title: 'Confirm report changes',
+    background: '#082032',
+    color: '#ffffff',
     html: `
       <div class="swal-summary">
         <p><strong>Date and time:</strong> ${escapeHtml(values.reported_at ? formatTime(values.reported_at) : '')}</p>
@@ -174,13 +192,12 @@ const editReport = async (report: FloodReport, draft: FloodReportPatch = {
     showCancelButton: true,
     confirmButtonText: 'Confirm',
     cancelButtonText: 'Go back',
-    confirmButtonColor: '#087f82',
-    cancelButtonColor: '#6f7d83'
+    confirmButtonColor: '#4E8D9C',
+    cancelButtonColor: '#1e3a52'
   })
 
   if (!confirmation.isConfirmed) return editReport(report, values)
 
-  // Send only what changed. null clears a text field.
   const patch: FloodReportPatch = {}
   if (values.reported_at && toDateTimeInput(values.reported_at) !== toDateTimeInput(report.reported_at)) {
     patch.reported_at = values.reported_at
@@ -203,87 +220,268 @@ const editReport = async (report: FloodReport, draft: FloodReportPatch = {
 </script>
 
 <template>
-  <section class="page-content">
-    <ErrorNotice v-if="errorMessage" :message="errorMessage" />
-    <ErrorNotice v-else-if="statusCode === 403" message="You don't have access to flood reports." />
-
-    <div class="two-column">
-      <article class="panel form-panel">
-        <span class="eyebrow">FIELD REPORT</span>
-        <h2>Record current conditions</h2>
-        <form @submit.prevent="submit">
-          <label>
-            Date and time (Philippine time)
-            <input v-model="reportedAt" type="datetime-local" required />
-          </label>
-          <label>
-            Flooded areas
-            <textarea v-model="form.flooded_areas" maxlength="2000" />
-          </label>
-          <label>
-            Passable roads
-            <textarea v-model="form.passable_roads" maxlength="2000" />
-          </label>
-          <label>
-            Impassable roads
-            <textarea v-model="form.impassable_roads" maxlength="2000" />
-          </label>
-          <div class="form-row">
-            <label>
-              Families evacuated
-              <input v-model.number="form.families_evacuated" type="number" min="0" step="1" required />
-            </label>
-            <label>
-              Individuals evacuated
-              <input v-model.number="form.individuals_evacuated" type="number" min="0" step="1" required />
-            </label>
-          </div>
-          <label>
-            Extra Remarks
-            <textarea v-model="form.remarks" maxlength="2000" />
-          </label>
-          <button class="button primary-button" type="submit" :disabled="busy">
-            {{ busy ? 'Saving...' : 'Save report' }}
-          </button>
-        </form>
-      </article>
-
-      <article class="panel">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">REPORT HISTORY</span>
-            <h2>Recent reports</h2>
-          </div>
+  <div class="space-y-10">
+      <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-[#85C79A]">
+            Barangay Niog 1 • Field Operations
+          </p>
+          <h1 class="mt-1.5 text-3xl font-extrabold tracking-tight text-white">
+            Flood Reports
+          </h1>
         </div>
 
-        <ErrorNotice v-if="listError" :message="listError" />
-        <div v-else-if="pending && items.length === 0" class="alert-state">Loading reports...</div>
-        <div v-else-if="items.length === 0" class="alert-state">No flood reports yet</div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="rounded-sm border border-white/10 bg-[#082032] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-[#4E8D9C]">
+            {{ total }} Total Reports
+          </span>
+          <NuxtLink
+            to="/system-admin"
+            class="rounded-sm border border-white/15 bg-[#082032] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white/85 transition hover:border-[#85C79A]/50 hover:text-[#EDF7BD]"
+          >
+            ← Overview
+          </NuxtLink>
+        </div>
+      </div>
 
-        <div v-else class="report-list">
-          <div v-for="report in items" :key="report.id" class="report-item">
-            <div class="item-between">
+      <ErrorNotice v-if="errorMessage" :message="errorMessage" />
+      <ErrorNotice v-else-if="statusCode === 403" message="You don't have access to flood reports." />
+
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <section class="space-y-5 lg:col-span-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#4E8D9C]">
+              Field Report
+            </span>
+            <h2 class="mt-0.5 text-lg font-extrabold text-white">
+              Record current conditions
+            </h2>
+          </div>
+
+          <form
+            class="space-y-4 rounded-sm bg-[#082032]/85 p-6 ring-1 ring-white/10"
+            @submit.prevent="submit"
+          >
+            <div>
+              <label for="report-datetime" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                Date and time (Philippine time)
+              </label>
+              <input
+                id="report-datetime"
+                v-model="reportedAt"
+                type="datetime-local"
+                required
+                class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm text-white transition focus:border-[#85C79A] focus:outline-none"
+              >
+            </div>
+
+            <div>
+              <label for="report-flooded-areas" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                Flooded areas
+              </label>
+              <textarea
+                id="report-flooded-areas"
+                v-model="form.flooded_areas"
+                rows="2"
+                maxlength="2000"
+                placeholder="Streets or zones currently experiencing flooding..."
+                class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm text-white placeholder-white/30 transition focus:border-[#85C79A] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="report-passable-roads" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                Passable roads
+              </label>
+              <textarea
+                id="report-passable-roads"
+                v-model="form.passable_roads"
+                rows="2"
+                maxlength="2000"
+                placeholder="Roads open to all or light vehicles..."
+                class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm text-white placeholder-white/30 transition focus:border-[#85C79A] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="report-impassable-roads" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                Impassable roads
+              </label>
+              <textarea
+                id="report-impassable-roads"
+                v-model="form.impassable_roads"
+                rows="2"
+                maxlength="2000"
+                placeholder="Roads closed or unsafe for vehicles..."
+                class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm text-white placeholder-white/30 transition focus:border-[#85C79A] focus:outline-none"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <strong>{{ formatTime(report.reported_at) }}</strong>
-                <p><strong>Flooded areas:</strong> {{ report.flooded_areas || 'None recorded.' }}</p>
-                <p><strong>Passable roads:</strong> {{ report.passable_roads || 'None recorded.' }}</p>
-                <p><strong>Impassable roads:</strong> {{ report.impassable_roads || 'None recorded.' }}</p>
-                <small>{{ report.families_evacuated }} families · {{ report.individuals_evacuated }} individuals evacuated</small>
-                <small>Recorded by {{ report.created_by_name || 'Unknown' }}</small>
+                <label for="report-families" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                  Families evacuated
+                </label>
+                <input
+                  id="report-families"
+                  v-model.number="form.families_evacuated"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm tabular-nums text-white transition focus:border-[#85C79A] focus:outline-none"
+                >
               </div>
-              <button class="button secondary" type="button" :disabled="busy" @click="editReport(report)">Edit</button>
+
+              <div>
+                <label for="report-individuals" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                  Individuals evacuated
+                </label>
+                <input
+                  id="report-individuals"
+                  v-model.number="form.individuals_evacuated"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm tabular-nums text-white transition focus:border-[#85C79A] focus:outline-none"
+                >
+              </div>
+            </div>
+
+            <div>
+              <label for="report-remarks" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#85C79A]">
+                Extra Remarks
+              </label>
+              <textarea
+                id="report-remarks"
+                v-model="form.remarks"
+                rows="2"
+                maxlength="2000"
+                placeholder="Additional field notes or advisories..."
+                class="w-full rounded-sm border border-[#4E8D9C]/40 bg-[#041926] px-3 py-2 text-sm text-white placeholder-white/30 transition focus:border-[#85C79A] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              :disabled="busy"
+              class="mt-2 w-full cursor-pointer rounded-sm bg-[#EDF7BD] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#041926] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{ busy ? 'Saving...' : 'Save report' }}
+            </button>
+          </form>
+        </section>
+
+        <section class="space-y-5 lg:col-span-7">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-[#4E8D9C]">
+                Report History
+              </span>
+              <h2 class="mt-0.5 text-lg font-extrabold text-white">
+                Recent reports
+              </h2>
+            </div>
+
+            <span v-if="items.length > 0" class="text-xs font-semibold text-[#4E8D9C]">
+              Page {{ page }} of {{ totalPages }}
+            </span>
+          </div>
+
+          <ErrorNotice v-if="listError" :message="listError" />
+          <div
+            v-else-if="pending && items.length === 0"
+            class="flex h-48 items-center justify-center rounded-sm bg-[#082032]/70 text-sm text-[#4E8D9C]"
+          >
+            Loading reports...
+          </div>
+          <div
+            v-else-if="items.length === 0"
+            class="flex h-48 items-center justify-center rounded-sm bg-[#082032]/60 text-sm text-[#4E8D9C]"
+          >
+            No flood reports yet
+          </div>
+
+          <div v-else class="divide-y divide-white/10 border-y border-white/10">
+            <article
+              v-for="report in items"
+              :key="report.id"
+              class="space-y-3 py-5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <strong class="text-sm font-extrabold text-[#EDF7BD]">
+                  {{ formatTime(report.reported_at) }}
+                </strong>
+
+                <button
+                  type="button"
+                  :disabled="busy"
+                  class="rounded-sm bg-[#082032] px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/80 ring-1 ring-white/15 transition hover:text-[#EDF7BD] hover:ring-[#EDF7BD]/50 disabled:opacity-40"
+                  @click="editReport(report)"
+                >
+                  Edit
+                </button>
+              </div>
+
+              <div class="space-y-1.5 text-sm leading-relaxed text-white/80">
+                <p>
+                  <span class="font-bold text-[#85C79A]">Flooded areas:</span>
+                  {{ report.flooded_areas || 'None recorded.' }}
+                </p>
+                <p>
+                  <span class="font-bold text-[#85C79A]">Passable roads:</span>
+                  {{ report.passable_roads || 'None recorded.' }}
+                </p>
+                <p>
+                  <span class="font-bold text-[#85C79A]">Impassable roads:</span>
+                  {{ report.impassable_roads || 'None recorded.' }}
+                </p>
+                <p v-if="report.remarks">
+                  <span class="font-bold text-[#4E8D9C]">Remarks:</span>
+                  {{ report.remarks }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#4E8D9C]">
+                <span>
+                  {{ report.families_evacuated }} families · {{ report.individuals_evacuated }} individuals evacuated
+                </span>
+                <span>
+                  Recorded by {{ report.created_by_name || 'Unknown' }}
+                </span>
+              </div>
+            </article>
+          </div>
+
+          <div
+            v-if="items.length > 0"
+            class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs"
+          >
+            <span class="text-[#4E8D9C]">
+              {{ total }} total · Page {{ page }} of {{ totalPages }}
+            </span>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="offset === 0 || pending"
+                class="rounded-sm border border-white/15 bg-[#082032] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white/85 transition hover:border-[#85C79A]/50 hover:text-[#EDF7BD] disabled:opacity-40"
+                @click="previousPage"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                :disabled="offset + limit >= total || pending"
+                class="rounded-sm border border-white/15 bg-[#082032] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white/85 transition hover:border-[#85C79A]/50 hover:text-[#EDF7BD] disabled:opacity-40"
+                @click="nextPage"
+              >
+                Next
+              </button>
             </div>
           </div>
-        </div>
-
-        <div v-if="items.length > 0" class="alert-pagination">
-          <span>{{ total }} total · Page {{ page }} of {{ totalPages }}</span>
-          <div>
-            <button class="button secondary" type="button" :disabled="offset === 0 || pending" @click="previousPage">Previous</button>
-            <button class="button secondary" type="button" :disabled="offset + limit >= total || pending" @click="nextPage">Next</button>
-          </div>
-        </div>
-      </article>
-    </div>
-  </section>
+        </section>
+      </div>
+  </div>
 </template>
