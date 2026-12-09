@@ -82,34 +82,30 @@ const formatAnnouncementDate = (
     <!-- FIXED SCROLL-DRIVEN AMBIENT LAYER -->
     <div class="scroll-gradient-layer pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
 
-    <!-- PAGE HEADER -->
     <section class="relative z-10 overflow-hidden border-b-4 border-[#85C79A] bg-gradient-to-br from-[#123458] via-[#123458] to-[#4E8D9C] px-5 py-12 text-white md:px-8 md:py-16">
-      <div class="mx-auto flex max-w-7xl flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div class="min-w-0">
-          <p class="inline-flex items-center gap-2 rounded-sm border border-[#EDF7BD]/50 bg-[#123458]/70 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-[#EDF7BD]">
-            <span class="h-2 w-2 shrink-0 rounded-full bg-[#85C79A]"></span>
-            Barangay Niog • Bacoor City
-          </p>
+  <div class="mx-auto flex max-w-4xl flex-col items-center text-center">
+    <p class="inline-flex items-center gap-2 rounded-sm border border-[#EDF7BD]/50 bg-[#123458]/70 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-[#EDF7BD]">
+      <span class="h-2 w-2 shrink-0 rounded-full bg-[#85C79A]"></span>
+      Barangay Niog 1 • Bacoor City
+    </p>
 
-          <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
-            Public <span class="text-[#EDF7BD]">Announcements</span>
-          </h1>
+    <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+      Evacuation <span class="text-[#EDF7BD]">Centers</span>
+    </h1>
 
-          <p class="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 md:text-base">
-            Stay updated with the latest flood advisories, evacuation notices,
-            and official bulletins from Barangay Niog.
-          </p>
-        </div>
+    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 md:text-base">
+      Stay updated with the latest flood advisories, evacuation notices, and official bulletins from Barangay Niog.
+    </p>
 
-        <NuxtLink
-          to="/"
-          class="inline-flex w-fit items-center gap-2 rounded-sm border border-white/25 bg-[#123458]/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider !text-[#EDF7BD] transition hover:bg-[#123458]"
-        >
-          <span aria-hidden="true">←</span>
-          Back to Home
-        </NuxtLink>
-      </div>
-    </section>
+    <NuxtLink
+      to="/"
+      class="mt-6 inline-flex w-fit items-center gap-2 rounded-sm border border-white/25 bg-[#123458]/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider !text-[#EDF7BD] transition hover:bg-[#123458]"
+    >
+      <span aria-hidden="true">←</span>
+      Back to Home
+    </NuxtLink>
+  </div>
+</section>
 
     <!-- ANNOUNCEMENTS CONTENT -->
     <section class="relative z-10 px-5 py-8 md:px-8 md:py-12">

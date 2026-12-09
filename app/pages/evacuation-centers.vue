@@ -9,7 +9,6 @@ useHead({
   ]
 })
 
-// FETCH EVACUATION CENTERS FROM PUBLIC API
 const {
   evacuationCenters,
   pending,
@@ -17,11 +16,9 @@ const {
   refresh
 } = useEvacuationCenters()
 
-// FILTER & SEARCH STATE
 const statusFilter = ref<'all' | 'open' | 'closed'>('all')
 const searchQuery = ref('')
 
-// COMPUTED STATS
 const openCentersCount = computed(() =>
   evacuationCenters.value.filter(c => c.is_open).length
 )
@@ -32,7 +29,6 @@ const totalOpenCapacity = computed(() =>
     .reduce((sum, c) => sum + (c.capacity ?? 0), 0)
 )
 
-// SEARCH-FILTERED BASE LIST
 const searchedCenters = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   if (!q) return evacuationCenters.value
@@ -45,7 +41,6 @@ const searchedCenters = computed(() => {
   )
 })
 
-// SPLIT INTO OPEN AND CLOSED GROUPS FOR CLEAR VISUAL SEPARATION
 const openCenters = computed(() => {
   if (statusFilter.value === 'closed') return []
   return searchedCenters.value.filter(c => c.is_open)
@@ -60,7 +55,6 @@ const totalDisplayedCount = computed(() =>
   openCenters.value.length + closedCenters.value.length
 )
 
-// HELPER: GOOGLE MAPS SEARCH URL
 const getMapsUrl = (name: string, address?: string | null) => {
   const query = [name, address, 'Barangay Niog, Bacoor, Cavite']
     .filter(Boolean)
@@ -68,7 +62,6 @@ const getMapsUrl = (name: string, address?: string | null) => {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
 }
 
-// HELPER: SANITIZE PHONE NUMBER FOR TEL: LINK
 const formatTelHref = (phone: string) => {
   return `tel:${phone.replace(/[^\d+]/g, '')}`
 }
@@ -76,47 +69,36 @@ const formatTelHref = (phone: string) => {
 
 <template>
   <main class="scroll-gradient-bg relative isolate min-h-screen overflow-x-hidden text-[#123458] antialiased">
-
-    <!-- FIXED SCROLL-DRIVEN AMBIENT LAYER -->
     <div class="scroll-gradient-layer pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
+<section class="relative z-10 overflow-hidden border-b-4 border-[#85C79A] bg-gradient-to-br from-[#123458] via-[#123458] to-[#4E8D9C] px-5 py-12 text-white md:px-8 md:py-16">
+  <div class="mx-auto flex max-w-4xl flex-col items-center text-center">
+    <p class="inline-flex items-center gap-2 rounded-sm border border-[#EDF7BD]/50 bg-[#123458]/70 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-[#EDF7BD]">
+      <span class="h-2 w-2 shrink-0 rounded-full bg-[#85C79A]"></span>
+      Barangay Niog • Bacoor City
+    </p>
 
-    <!-- PAGE HEADER -->
-    <section class="relative z-10 overflow-hidden border-b-4 border-[#85C79A] bg-gradient-to-br from-[#123458] via-[#123458] to-[#4E8D9C] px-5 py-12 text-white md:px-8 md:py-16">
-      <div class="mx-auto flex max-w-7xl flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div class="min-w-0">
-          <p class="inline-flex items-center gap-2 rounded-sm border border-[#EDF7BD]/50 bg-[#123458]/70 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-[#EDF7BD]">
-            <span class="h-2 w-2 shrink-0 rounded-full bg-[#85C79A]"></span>
-            Barangay Niog • Bacoor City
-          </p>
+    <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+      Evacuation <span class="text-[#EDF7BD]">Centers</span>
+    </h1>
 
-          <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
-            Evacuation <span class="text-[#EDF7BD]">Centers</span>
-          </h1>
+    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 md:text-base">
+      Locate designated safe shelters, check live operational status, and contact
+      site coordinators across Barangay Niog during emergencies.
+    </p>
 
-          <p class="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 md:text-base">
-            Locate designated safe shelters, check live operational status, and contact
-            site coordinators across Barangay Niog during emergencies.
-          </p>
-        </div>
+    <NuxtLink
+      to="/"
+      class="mt-6 inline-flex w-fit items-center gap-2 rounded-sm border border-white/25 bg-[#123458]/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider !text-[#EDF7BD] transition hover:bg-[#123458]"
+    >
+      <span aria-hidden="true">←</span>
+      Back to Home
+    </NuxtLink>
+  </div>
+</section>
 
-        <NuxtLink
-          to="/"
-          class="inline-flex w-fit items-center gap-2 rounded-sm border border-white/25 bg-[#123458]/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider !text-[#EDF7BD] transition hover:bg-[#123458]"
-        >
-          <span aria-hidden="true">←</span>
-          Back to Home
-        </NuxtLink>
-      </div>
-    </section>
-
-    <!-- MAIN CONTENT -->
     <section class="relative z-10 px-5 py-8 md:px-8 md:py-12">
       <div class="mx-auto max-w-7xl space-y-8">
-
-        <!-- TOP COMMAND BAR: READINESS METRICS + FILTERS -->
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-
-          <!-- LIVE READINESS TILES -->
           <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-5">
             <div class="rounded-sm border-2 border-[#123458] bg-[#123458] p-4 text-white shadow-[4px_4px_0px_#85C79A]">
               <p class="text-[11px] font-bold uppercase tracking-wider text-[#85C79A]">
@@ -163,9 +145,7 @@ const formatTelHref = (phone: string) => {
             </div>
           </div>
 
-          <!-- SEARCH & STATUS FILTER BAR -->
           <div class="flex flex-col justify-between gap-3 rounded-sm border-2 border-[#123458] bg-[#F7F2E8] p-4 shadow-[4px_4px_0px_#123458] sm:flex-row sm:items-center lg:col-span-7">
-            <!-- SEARCH INPUT -->
             <div class="relative flex-1">
               <svg
                 class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E8D9C]"
@@ -184,7 +164,6 @@ const formatTelHref = (phone: string) => {
               />
             </div>
 
-            <!-- SEGMENTED STATUS TABS -->
             <div class="flex shrink-0 rounded-sm border-2 border-[#123458] bg-[#DED6C9]/60 p-1">
               <button
                 v-for="tab in ([
@@ -204,10 +183,8 @@ const formatTelHref = (phone: string) => {
               </button>
             </div>
           </div>
-
         </div>
 
-        <!-- LOADING STATE -->
         <div
           v-if="pending && evacuationCenters.length === 0"
           class="space-y-5"
@@ -229,7 +206,6 @@ const formatTelHref = (phone: string) => {
           </p>
         </div>
 
-        <!-- ERROR STATE -->
         <div
           v-else-if="errorMessage && evacuationCenters.length === 0"
           class="flex flex-col items-start justify-between gap-4 rounded-sm border-2 border-red-500 bg-red-50 p-6 text-sm text-red-900 shadow-[4px_4px_0px_#b91c1c] sm:flex-row sm:items-center"
@@ -253,7 +229,6 @@ const formatTelHref = (phone: string) => {
           </button>
         </div>
 
-        <!-- EMPTY DATABASE STATE -->
         <div
           v-else-if="evacuationCenters.length === 0"
           class="rounded-sm border-2 border-dashed border-[#123458]/35 bg-[#F7F2E8] px-6 py-16 text-center shadow-[4px_4px_0px_#4E8D9C]"
@@ -266,7 +241,6 @@ const formatTelHref = (phone: string) => {
           </p>
         </div>
 
-        <!-- EMPTY FILTER STATE -->
         <div
           v-else-if="totalDisplayedCount === 0"
           class="rounded-sm border-2 border-dashed border-[#123458]/35 bg-[#F7F2E8] px-6 py-14 text-center shadow-[4px_4px_0px_#4E8D9C]"
@@ -286,16 +260,11 @@ const formatTelHref = (phone: string) => {
           </button>
         </div>
 
-        <!-- SHELTER SECTIONS -->
         <div
           v-else
           class="space-y-8"
         >
-          <!-- ========================================== -->
-          <!-- SECTION 1: OPEN & ACCEPTING CENTERS        -->
-          <!-- ========================================== -->
           <div v-if="openCenters.length > 0" class="space-y-6">
-            <!-- OPTIONAL SECTION LABEL WHEN BOTH GROUPS ARE VISIBLE -->
             <div
               v-if="statusFilter === 'all' && closedCenters.length > 0"
               class="flex items-center gap-3"
@@ -315,15 +284,11 @@ const formatTelHref = (phone: string) => {
                 ? 'bg-[#F7F2E8] shadow-[5px_5px_0px_#85C79A]'
                 : 'bg-[#E7F2F4] shadow-[5px_5px_0px_#4E8D9C]'"
             >
-              <!-- LEFT ACCENT STRIPE -->
               <div class="absolute inset-y-0 left-0 w-1.5 bg-[#85C79A]" aria-hidden="true"></div>
 
               <div class="grid grid-cols-1 lg:grid-cols-12">
-
-                <!-- LEFT / MAIN SHELTER DETAILS -->
                 <div class="flex flex-col justify-between p-6 pl-7 sm:p-7 sm:pl-8 lg:col-span-8">
                   <div>
-                    <!-- TOP META ROW -->
                     <div class="flex flex-wrap items-center justify-between gap-3">
                       <div class="flex flex-wrap items-center gap-2.5">
                         <span class="inline-flex items-center gap-2 rounded-sm bg-[#123458] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#EDF7BD]">
@@ -344,12 +309,10 @@ const formatTelHref = (phone: string) => {
                       </span>
                     </div>
 
-                    <!-- FACILITY NAME -->
                     <h3 class="mt-4 text-xl font-extrabold leading-snug text-[#123458] sm:text-2xl">
                       {{ center.name }}
                     </h3>
 
-                    <!-- ADDRESS + DIRECTIONS LINK -->
                     <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
                       <p class="flex items-start gap-2 text-sm leading-relaxed text-[#123458]/80">
                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#4E8D9C]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -372,7 +335,6 @@ const formatTelHref = (phone: string) => {
                     </div>
                   </div>
 
-                  <!-- REDESIGNED SITE ADVISORY & NOTES (NO LEFT VERTICAL LINE) -->
                   <div
                     v-if="center.notes"
                     class="mt-5 rounded-sm border border-[#123458]/20 bg-white/85 p-3.5"
@@ -391,7 +353,6 @@ const formatTelHref = (phone: string) => {
                   </div>
                 </div>
 
-                <!-- RIGHT / TELEMETRY & DISPATCH DOCK -->
                 <div class="flex flex-col justify-between gap-5 border-t-2 border-dashed border-[#123458]/25 bg-white/65 p-6 lg:col-span-4 lg:border-l-2 lg:border-t-0">
                   <div class="space-y-4">
                     <div>
@@ -437,14 +398,10 @@ const formatTelHref = (phone: string) => {
                     </div>
                   </div>
                 </div>
-
               </div>
             </article>
           </div>
 
-          <!-- ========================================== -->
-          <!-- DISTINCTIVE DIVIDER WHEN FILTER IS "ALL"   -->
-          <!-- ========================================== -->
           <div
             v-if="statusFilter === 'all' && openCenters.length > 0 && closedCenters.length > 0"
             class="relative py-3"
@@ -463,24 +420,17 @@ const formatTelHref = (phone: string) => {
             </div>
           </div>
 
-          <!-- ========================================== -->
-          <!-- SECTION 2: CLOSED / STANDBY CENTERS        -->
-          <!-- ========================================== -->
           <div v-if="closedCenters.length > 0" class="space-y-6">
             <article
               v-for="(center, index) in closedCenters"
               :key="center.id"
               class="group relative overflow-hidden rounded-sm border-2 border-[#123458]/55 bg-[#F7F2E8]/80 shadow-[4px_4px_0px_#123458]/35 transition hover:-translate-y-0.5 hover:border-[#123458]/80"
             >
-              <!-- LEFT ACCENT STRIPE -->
               <div class="absolute inset-y-0 left-0 w-1.5 bg-red-400" aria-hidden="true"></div>
 
               <div class="grid grid-cols-1 lg:grid-cols-12">
-
-                <!-- LEFT / MAIN SHELTER DETAILS -->
                 <div class="flex flex-col justify-between p-6 pl-7 sm:p-7 sm:pl-8 lg:col-span-8">
                   <div>
-                    <!-- TOP META ROW -->
                     <div class="flex flex-wrap items-center justify-between gap-3">
                       <div class="flex flex-wrap items-center gap-2.5">
                         <span class="inline-flex items-center gap-2 rounded-sm border border-red-300 bg-red-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-red-900">
@@ -501,12 +451,10 @@ const formatTelHref = (phone: string) => {
                       </span>
                     </div>
 
-                    <!-- FACILITY NAME -->
                     <h3 class="mt-4 text-xl font-extrabold leading-snug text-[#123458]/90 sm:text-2xl">
                       {{ center.name }}
                     </h3>
 
-                    <!-- ADDRESS + DIRECTIONS LINK -->
                     <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
                       <p class="flex items-start gap-2 text-sm leading-relaxed text-[#123458]/75">
                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#4E8D9C]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -529,7 +477,6 @@ const formatTelHref = (phone: string) => {
                     </div>
                   </div>
 
-                  <!-- REDESIGNED SITE ADVISORY & NOTES (NO LEFT VERTICAL LINE) -->
                   <div
                     v-if="center.notes"
                     class="mt-5 rounded-sm border border-[#123458]/15 bg-white/75 p-3.5"
@@ -548,7 +495,6 @@ const formatTelHref = (phone: string) => {
                   </div>
                 </div>
 
-                <!-- RIGHT / TELEMETRY & DISPATCH DOCK -->
                 <div class="flex flex-col justify-between gap-5 border-t-2 border-dashed border-[#123458]/20 bg-[#DED6C9]/35 p-6 lg:col-span-4 lg:border-l-2 lg:border-t-0">
                   <div class="space-y-4">
                     <div>
@@ -594,20 +540,16 @@ const formatTelHref = (phone: string) => {
                     </div>
                   </div>
                 </div>
-
               </div>
             </article>
           </div>
         </div>
-
       </div>
     </section>
-
   </main>
 </template>
 
 <style scoped>
-/* Fallback gradient using #DED6C9 and soft washes of #4E8D9C, #85C79A, #EDF7BD */
 .scroll-gradient-bg {
   background: linear-gradient(
     180deg,
@@ -620,7 +562,6 @@ const formatTelHref = (phone: string) => {
   );
 }
 
-/* Fixed viewport layer that sits at z-0 inside isolated <main> */
 .scroll-gradient-layer {
   background: linear-gradient(
     165deg,
