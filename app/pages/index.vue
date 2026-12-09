@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
 
           <p class="mt-4 max-w-xl text-base leading-relaxed text-white/85 md:mt-5 md:text-lg">
             Monitor current flood conditions, receive important announcements,
-            and access safety information for your Barangay Niog 1.
+            and access safety information for Barangay Niog 1.
           </p>
 
           <!-- QUICK SAFETY LINKS ABOVE THE FOLD -->

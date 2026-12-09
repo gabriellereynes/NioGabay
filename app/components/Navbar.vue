@@ -14,10 +14,7 @@ const navLinks = [
 
 <template>
   <header class="sticky top-0 z-50 border-b-2 border-[#123458]/15 bg-[#DED6C9] shadow-xs">
-
     <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 md:px-8">
-
-      <!-- LOGO -->
       <NuxtLink
         to="/"
         class="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#123458] transition hover:opacity-90"
@@ -31,9 +28,7 @@ const navLinks = [
         <span>Nio<span class="text-[#356C7A]">Gabay</span></span>
       </NuxtLink>
 
-      <!-- DESKTOP NAVIGATION -->
       <div class="hidden items-center gap-1.5 lg:flex">
-
         <NuxtLink
           v-for="link in navLinks"
           :key="link.path"
@@ -46,13 +41,21 @@ const navLinks = [
         </NuxtLink>
 
         <NuxtLink
+          v-if="!me"
           to="/login"
           class="ml-2 rounded-sm border border-[#4E8D9C]/40 bg-[#123458] px-5 py-2 text-sm font-bold !text-[#EDF7BD] shadow-xs transition hover:bg-[#194572]"
         >
           Login
         </NuxtLink>
 
-        <!-- AUTHENTICATED USER MENU (DESKTOP) -->
+        <NuxtLink
+          v-else
+          :to="me.role === 'admin' ? '/system-admin' : '/staff'"
+          class="ml-2 rounded-sm border border-[#4E8D9C]/40 bg-[#123458] px-5 py-2 text-sm font-bold !text-[#EDF7BD] shadow-xs transition hover:bg-[#194572]"
+        >
+          Admin Dashboard
+        </NuxtLink>
+
         <div v-if="me" class="ml-2 flex items-center gap-3 border-l border-[#123458]/20 pl-5">
           <span class="flex items-center gap-2 text-sm font-semibold text-[#123458]">
             {{ me.full_name }}
@@ -62,10 +65,8 @@ const navLinks = [
           </span>
           <LogoutButton />
         </div>
-
       </div>
 
-      <!-- MOBILE MENU BUTTON -->
       <button
         type="button"
         class="inline-flex items-center justify-center rounded-sm border border-[#123458]/25 bg-[#DED6C9] px-3 py-2 text-xl font-bold text-[#123458] transition hover:bg-[#123458]/10 lg:hidden"
@@ -75,16 +76,13 @@ const navLinks = [
       >
         {{ isMenuOpen ? '✕' : '☰' }}
       </button>
-
     </nav>
 
-    <!-- MOBILE NAVIGATION -->
     <div
       v-if="isMenuOpen"
       class="border-t border-[#123458]/15 bg-[#DED6C9] px-5 py-5 lg:hidden"
     >
       <div class="mx-auto flex max-w-7xl flex-col gap-2">
-
         <NuxtLink
           v-for="link in navLinks"
           :key="link.path"
@@ -97,8 +95,8 @@ const navLinks = [
           {{ link.label }}
         </NuxtLink>
 
-        <!-- LOGIN BUTTON -->
         <NuxtLink
+          v-if="!me"
           to="/login"
           class="mt-2 inline-flex w-fit self-start rounded-sm border border-[#4E8D9C]/40 bg-[#123458] px-5 py-2.5 text-center text-sm font-bold !text-[#EDF7BD] shadow-xs transition hover:bg-[#194572]"
           @click="isMenuOpen = false"
@@ -106,7 +104,15 @@ const navLinks = [
           Login
         </NuxtLink>
 
-        <!-- AUTHENTICATED USER MENU (MOBILE) -->
+        <NuxtLink
+          v-else
+          :to="me.role === 'admin' ? '/system-admin' : '/staff'"
+          class="mt-2 inline-flex w-fit self-start rounded-sm border border-[#4E8D9C]/40 bg-[#123458] px-5 py-2.5 text-center text-sm font-bold !text-[#EDF7BD] shadow-xs transition hover:bg-[#194572]"
+          @click="isMenuOpen = false"
+        >
+          Admin Dashboard
+        </NuxtLink>
+
         <div v-if="me" class="mt-3 flex flex-col gap-3 border-t border-[#123458]/15 pt-4">
           <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#123458]">
             <span>{{ me.full_name }}</span>
@@ -116,9 +122,7 @@ const navLinks = [
           </div>
           <LogoutButton @click="isMenuOpen = false" />
         </div>
-
       </div>
     </div>
-
   </header>
 </template>
